@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e88bb4">
+  <meta name="description" content="Voice Link - công cụ nhập văn bản và phiên dịch hai chiều giữa tiếng Việt và tiếng Trung phồn thể.">
+  <title>Voice Link | Việt ↔ Trung phồn thể</title>
+  <style>
+    :root {
+      --rose: #e77eaa;
+      --rose-dark: #b94f83;
+      --rose-light: #ffe4ef;
+      --jade: #8fd7c7;
+      --jade-dark: #347f79;
+      --ink: #293b4b;
+      --muted: #70808a;
+      --paper: rgba(255, 255, 255, .88);
+      --line: rgba(104, 156, 159, .30);
+      --shadow: 0 22px 70px rgba(54, 76, 93, .18);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Segoe UI", "Noto Sans TC", Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 12%, rgba(255, 194, 218, .9), transparent 32%),
+        radial-gradient(ellipse at 88% 26%, rgba(168, 226, 226, .78), transparent 34%),
+        linear-gradient(180deg, #fce8f0 0%, #e8f5f5 46%, #dce9ef 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 50%;
+      filter: blur(2px);
+    }
+    body::before {
+      width: 360px; height: 360px; left: -170px; top: 32%;
+      background: radial-gradient(circle, rgba(255,255,255,.72), rgba(143,215,199,.12) 65%, transparent 70%);
+    }
+    body::after {
+      width: 440px; height: 440px; right: -230px; bottom: 2%;
+      background: radial-gradient(circle, rgba(255,255,255,.62), rgba(231,126,170,.12) 65%, transparent 70%);
+    }
+
+    button, select, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    .page-shell {
+      width: min(1160px, calc(100% - 32px));
+      margin: 24px auto 42px;
+    }
+
+    .hero {
+      position: relative;
+      min-height: clamp(280px, 39vw, 450px);
+      display: flex;
+      align-items: end;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 28px 28px 8px 8px;
+      isolation: isolate;
+      background: #e99ab9 url("assets/garden-banner.webp") center 43% / cover no-repeat;
+      box-shadow: var(--shadow);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, rgba(255, 221, 235, .05) 10%, rgba(33, 49, 67, .02) 42%, rgba(24, 37, 54, .78) 100%),
+        linear-gradient(90deg, rgba(255, 204, 226, .20), transparent 52%, rgba(174, 229, 224, .14));
+    }
+    .hero-topbar {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+      text-shadow: 0 2px 14px rgba(50, 54, 77, .55);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2.4px;
+    }
+    .brand-mark {
+      width: 34px; height: 34px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 50%;
+      background: rgba(255,255,255,.17);
+      backdrop-filter: blur(8px);
+      font-family: Georgia, serif;
+      font-size: 19px;
+    }
+    .language-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: white;
+      font-size: 12px;
+      text-shadow: 0 1px 8px rgba(31, 48, 62, .45);
+    }
+    .language-wrap select {
+      min-height: 38px;
+      padding: 8px 34px 8px 12px;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.66);
+      border-radius: 999px;
+      outline: none;
+      background: rgba(39, 66, 78, .26);
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    .language-wrap option { color: #263a49; background: white; }
+
+    .hero-copy {
+      width: 100%;
+      padding: 30px clamp(24px, 5vw, 58px) 35px;
+      color: white;
+      text-align: center;
+      text-shadow: 0 3px 18px rgba(20, 31, 45, .55);
+    }
+    .hero-kicker {
+      margin: 0 0 9px;
+      color: #ffe3f0;
+      font-size: 11px;
+      letter-spacing: 4px;
+      font-weight: 800;
+    }
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Noto Serif TC", serif;
+      font-size: clamp(30px, 5.6vw, 58px);
+      font-weight: 700;
+      letter-spacing: .12em;
+    }
+    .hero-subtitle {
+      margin: 12px 0 0;
+      font-size: clamp(12px, 1.7vw, 15px);
+      letter-spacing: 1.2px;
+      color: rgba(255,255,255,.94);
+    }
+    .hero-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 18px;
+      padding: 7px 17px;
+      border: 1px solid rgba(255,255,255,.58);
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 10px;
+      letter-spacing: 2.4px;
+    }
+    .hero-seal::before, .hero-seal::after { content: "✦"; color: #b9f0df; }
+
+    .translator-card {
+      position: relative;
+      margin: 22px auto 0;
+      padding: clamp(18px, 3vw, 30px);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 8px 8px 24px 24px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+    .translator-card::before {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border: 1px solid rgba(128, 195, 186, .28);
+      border-radius: 4px 4px 19px 19px;
+      pointer-events: none;
+    }
+    .section-heading {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 2px 4px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-heading h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: .8px;
+      color: var(--jade-dark);
+    }
+    .section-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .status-line { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border: 1px solid rgba(91, 160, 151, .28);
+      border-radius: 999px;
+      background: #effaf7;
+      color: #477d75;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #83b9ad; }
+    .status-badge.listening .status-dot {
+      background: #df568c;
+      box-shadow: 0 0 0 5px rgba(223,86,140,.12), 0 0 12px #df568c;
+      animation: pulse 1.1s infinite;
+    }
+    @keyframes pulse { 50% { opacity: .35; } }
+    .latency { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .latency strong { color: var(--jade-dark); }
+
+    .language-direction {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0 14px;
+    }
+    .language-pill {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      padding: 9px 14px;
+      border: 1px solid rgba(121, 176, 173, .36);
+      border-radius: 7px;
+      background: linear-gradient(110deg, #f1fbf8, #fff6fa);
+      color: #47646c;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .direction-arrow {
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(218, 117, 160, .42);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fff8fb, #eaf9f5);
+      color: var(--rose-dark);
+      font-size: 22px;
+      cursor: pointer;
+      box-shadow: 0 5px 13px rgba(186, 92, 137, .10);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .direction-arrow:hover { transform: rotate(180deg); box-shadow: 0 7px 18px rgba(186, 92, 137, .18); }
+    .direction-arrow:focus-visible { outline: 3px solid rgba(223, 120, 165, .35); outline-offset: 3px; }
+    .translation-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .language-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 300px;
+      overflow: hidden;
+      border: 1px solid rgba(117, 171, 171, .36);
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(241,250,248,.94));
+      box-shadow: inset 0 0 0 4px rgba(255,255,255,.66), 0 8px 22px rgba(72, 120, 126, .06);
+    }
+    .language-panel.output-panel {
+      border-color: rgba(218, 132, 169, .38);
+      background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(255,241,247,.94));
+    }
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 17px 10px;
+    }
+    .panel-label {
+      color: var(--jade-dark);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.3px;
+    }
+    .output-panel .panel-label { color: var(--rose-dark); }
+    .panel-hint { color: #98a7aa; font-size: 11px; }
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      flex: 1;
+      resize: vertical;
+      padding: 13px 18px;
+      border: 0;
+      outline: 0;
+      color: #344a56;
+      background: transparent;
+      font-size: 16px;
+      line-height: 1.85;
+    }
+    textarea::placeholder { color: #a5b3b6; }
+    #zhOutput {
+      min-height: 190px;
+      padding: 13px 18px;
+      color: #3e5960;
+      font-family: "Noto Serif TC", "Microsoft JhengHei", serif;
+      font-size: clamp(20px, 2.3vw, 27px);
+      line-height: 1.8;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .placeholder { color: #a5b3b6 !important; }
+    .panel-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-top: 1px solid rgba(117, 171, 171, .18);
+      color: #9aa9ac;
+      font-size: 11px;
+    }
+    .output-panel .panel-bottom { border-color: rgba(218, 132, 169, .18); }
+    .text-tools { display: flex; align-items: center; gap: 7px; }
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 32px;
+      min-height: 30px;
+      padding: 5px 9px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: #738d91;
+      font-size: 11px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+    .icon-button:hover { border-color: #c7e1dc; background: #effaf7; color: var(--jade-dark); }
+    .action-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 18px 1px 2px;
+    }
+    .action-group { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .btn {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      min-height: 43px;
+      padding: 10px 18px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(110deg, #de78a5, #b95d91);
+      box-shadow: 0 7px 18px rgba(200, 94, 145, .22);
+    }
+    .btn-primary:hover { box-shadow: 0 10px 22px rgba(200, 94, 145, .30); }
+    .btn-secondary {
+      color: #477b76;
+      border-color: rgba(105, 167, 157, .44);
+      background: linear-gradient(110deg, #f4fffb, #e8f7f3);
+    }
+    .btn-secondary:hover { background: #e1f5ef; }
+    .btn-quiet {
+      color: #718187;
+      border-color: rgba(130, 158, 164, .28);
+      background: rgba(255,255,255,.65);
+    }
+    .btn.recording {
+      color: white;
+      border-color: #bd477a;
+      background: linear-gradient(110deg, #d9518b, #ad386e);
+    }
+    .error-msg {
+      display: none;
+      position: relative;
+      margin: 12px 0 0;
+      padding: 12px 15px;
+      border: 1px solid #edb5c8;
+      border-radius: 8px;
+      color: #a83e68;
+      background: #fff0f5;
+      font-size: 13px;
+    }
+    .error-msg.show { display: block; }
+    .footnote {
+      position: relative;
+      margin: 18px 5px 0;
+      color: #7d9298;
+      text-align: center;
+      font-size: 11px;
+      line-height: 1.8;
+    }
+    .footnote strong { color: var(--jade-dark); }
+    .ornament {
+      position: absolute;
+      right: 19px;
+      bottom: 17px;
+      color: rgba(209, 105, 154, .16);
+      font-family: Georgia, serif;
+      font-size: 40px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      .page-shell { width: min(100% - 20px, 620px); margin: 10px auto 24px; }
+      .hero { min-height: 320px; border-radius: 19px 19px 6px 6px; background-position: center; }
+      .hero-topbar { top: 13px; left: 14px; right: 14px; }
+      .brand { font-size: 10px; letter-spacing: 1px; }
+      .language-wrap > span { display: none; }
+      .language-wrap select { min-height: 35px; font-size: 11px; }
+      .hero-copy { padding: 25px 15px 25px; }
+      .translator-card { margin-top: 12px; padding: 17px 13px; }
+      .translation-grid { grid-template-columns: 1fr; gap: 12px; }
+      .language-panel { min-height: 235px; }
+      textarea, #zhOutput { min-height: 140px; }
+      .section-heading { align-items: flex-start; }
+      .status-line { width: 100%; justify-content: space-between; }
+      .action-row { align-items: stretch; }
+      .action-group { width: 100%; }
+      .action-group .btn { flex: 1; }
+    }
+    @media (max-width: 390px) {
+      .hero { min-height: 285px; }
+      h1 { font-size: 28px; }
+      .hero-kicker { letter-spacing: 2px; }
+      .language-direction { gap: 6px; }
+      .language-pill { padding: 8px; font-size: 11px; }
+      .btn { padding: 10px 12px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-topbar">
+        <div class="brand"><span class="brand-mark">園</span><span>VOICE LINK · LANGUAGE GARDEN</span></div>
+        <label class="language-wrap" for="uiLanguage">
+          <span data-i18n="interfaceLanguage">Ngôn ngữ giao diện</span>
+          <select id="uiLanguage" aria-label="Interface language">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="zh-TW">🇹🇼 繁體中文</option>
+          </select>
+        </label>
+      </div>
+      <div class="hero-copy">
+        <p class="hero-kicker" data-i18n="heroKicker">跨越語言 · 連結心意</p>
+        <h1 data-i18n="heroTitle">花園語譯</h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">Phiên dịch Việt Nam ↔ Trung Hoa phồn thể</p>
+        <div class="hero-seal" data-i18n="heroSeal">NGÔN NGỮ KẾT NỐI</div>
+      </div>
+    </header>
+
+    <main class="translator-card">
+      <div class="section-heading">
+        <div>
+          <h2 data-i18n="workspaceTitle">✦ Không gian phiên dịch</h2>
+          <p data-i18n="workspaceDescription">Nhập văn bản hoặc sử dụng micro để bắt đầu.</p>
+        </div>
+        <div class="status-line">
+          <div id="statusBadge" class="status-badge"><span class="status-dot"></span><span id="statusText" data-i18n="ready">Sẵn sàng</span></div>
+          <div class="latency"><span data-i18n="latency">Độ trễ</span>: <strong id="latencyText">--</strong> ms</div>
+        </div>
+      </div>
+
+      <div class="language-direction" aria-label="Translation direction">
+        <div class="language-pill"><span id="sourceFlag">🇻🇳</span><span id="sourceLanguageName">Tiếng Việt</span></div>
+        <button class="direction-arrow" id="swapDirectionBtn" type="button" aria-label="Đổi chiều phiên dịch" title="Đổi chiều phiên dịch">⇄</button>
+        <div class="language-pill"><span id="targetFlag">🇹🇼</span><span id="targetLanguageName">中文（繁體）</span></div>
+      </div>
+
+      <div class="translation-grid">
+        <section class="language-panel">
+          <div class="panel-top">
+            <div class="panel-label" id="inputLabel">VĂN BẢN ĐẦU VÀO · TIẾNG VIỆT</div>
+            <span class="panel-hint" data-i18n="editHint">Có thể chỉnh sửa</span>
+          </div>
+          <textarea id="sourceInput" maxlength="5000" spellcheck="true" placeholder="Nhập hoặc dán văn bản tiếng Việt tại đây..."></textarea>
+          <div class="panel-bottom">
+            <span><span id="charCount">0</span> / 5000 <span data-i18n="characters">ký tự</span></span>
+            <div class="text-tools">
+              <button class="icon-button" id="clearInputBtn" type="button" data-i18n-title="clearTextTitle" title="Xóa văn bản">✕ <span data-i18n="clear">Xóa</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="language-panel output-panel">
+          <div class="panel-top">
+            <div class="panel-label" id="outputLabel">BẢN DỊCH · 繁體中文</div>
+            <span class="panel-hint" data-i18n="outputHint">Kết quả</span>
+          </div>
+          <div id="zhOutput" class="placeholder" aria-live="polite">Bản dịch sẽ hiển thị tại đây...</div>
+          <div class="panel-bottom">
+            <span data-i18n="translatedText">Văn bản đã dịch</span>
+            <div class="text-tools">
+              <button class="icon-button" id="copyOutputBtn" type="button" data-i18n-title="copyTitle" title="Sao chép kết quả">▣ <span data-i18n="copy">Sao chép</span></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="action-row">
+        <div class="action-group">
+          <button class="btn btn-primary" id="translateBtn" type="button"><span>✧</span><span data-i18n="translateNow">Dịch ngay</span></button>
+          <button class="btn btn-secondary" id="toggleBtn" type="button"><span>🎙</span><span data-i18n="startRecording">Bắt đầu ghi âm</span></button>
+        </div>
+        <button class="btn btn-quiet" id="clearAllBtn" type="button"><span>↺</span><span data-i18n="clearAll">Xóa tất cả</span></button>
+      </div>
+
+      <div id="errorBox" class="error-msg" role="alert"></div>
+      <div class="ornament" aria-hidden="true">❀</div>
+    </main>
+
+    <footer class="footnote">
+      <span data-i18n="footerBrowser">Để nhận diện giọng nói ổn định, hãy sử dụng</span>
+      <strong> Google Chrome </strong><span data-i18n="or">hoặc</span><strong> Microsoft Edge</strong>.
+      <br><span data-i18n="footerNote">Giao diện lấy cảm hứng từ khu vườn cổ phương Đông, sắc hồng sương và núi xanh ngọc.</span>
+    </footer>
+  </div>
+
+  <script>
+    /*
+      IMPORTANT:
+      1) Deploy the companion Code.gs file as a Google Apps Script Web App.
+      2) Paste the deployed /exec URL into GAS_URL below.
+      The endpoint accepts text, source and target and returns { translation, source, target }.
+    */
+    const GAS_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+    const DEBOUNCE_MS = 650;
+    const MAX_CHARACTERS = 5000;
+
+    const translations = {
+      vi: {
+        interfaceLanguage: "Ngôn ngữ giao diện", heroKicker: "跨越語言 · 連結心意", heroTitle: "花園語譯",
+        heroSubtitle: "Phiên dịch Việt Nam ↔ Trung Hoa phồn thể", heroSeal: "NGÔN NGỮ KẾT NỐI",
+        workspaceTitle: "✦ Không gian phiên dịch", workspaceDescription: "Nhập văn bản hoặc sử dụng micro để bắt đầu.",
+        ready: "Sẵn sàng", listening: "Đang nghe...", stopped: "Đã dừng", translating: "Đang dịch...", latency: "Độ trễ",
+        vietnamese: "Tiếng Việt", traditionalChinese: "中文（繁體）", inputLabel: "VĂN BẢN ĐẦU VÀO", editHint: "Có thể chỉnh sửa",
+        inputPlaceholder: "Nhập hoặc dán văn bản tại đây...", characters: "ký tự", clear: "Xóa", clearTextTitle: "Xóa văn bản",
+        outputLabel: "BẢN DỊCH", outputHint: "Kết quả", outputPlaceholder: "Bản dịch sẽ hiển thị tại đây...",
+        translatedText: "Văn bản đã dịch", copy: "Sao chép", copyTitle: "Sao chép kết quả", translateNow: "Dịch ngay",
+        startRecording: "Bắt đầu ghi âm", stopRecording: "Dừng ghi âm", clearAll: "Xóa tất cả",
+        footerBrowser: "Để nhận diện giọng nói ổn định, hãy sử dụng", or: "hoặc",
+        footerNote: "Giao diện lấy cảm hứng từ khu vườn cổ phương Đông, sắc hồng sương và núi xanh ngọc.",
+        emptyInput: "Vui lòng nhập văn bản trước khi dịch.", tooLong: "Văn bản vượt quá giới hạn 5000 ký tự.",
+        unsupported: "Trình duyệt không hỗ trợ nhận diện giọng nói. Hãy sử dụng Chrome hoặc Edge.",
+        micError: "Lỗi micro: ", translationError: "Lỗi dịch thuật: ", invalidResponse: "Dữ liệu dịch không hợp lệ.",
+        copySuccess: "Đã sao chép kết quả.", copyEmpty: "Chưa có nội dung để sao chép.",
+        networkError: "Không thể kết nối dịch vụ. Hãy kiểm tra mạng và URL Google Apps Script.",
+        apiNotConfigured: "Bạn chưa cấu hình URL Google Apps Script trong biến GAS_URL.",
+        swapTitle: "Đổi chiều phiên dịch", directionViZh: "Tiếng Việt → Trung phồn thể", directionZhVi: "Trung phồn thể → Tiếng Việt"
+      },
+      en: {
+        interfaceLanguage: "Interface language", heroKicker: "跨越語言 · 連結心意", heroTitle: "花園語譯",
+        heroSubtitle: "Vietnamese ↔ Traditional Chinese Translation", heroSeal: "LANGUAGE CONNECTS US",
+        workspaceTitle: "✦ Translation workspace", workspaceDescription: "Type text or use the microphone to get started.",
+        ready: "Ready", listening: "Listening...", stopped: "Stopped", translating: "Translating...", latency: "Latency",
+        vietnamese: "Vietnamese", traditionalChinese: "Chinese (Traditional)", inputLabel: "SOURCE TEXT", editHint: "Editable",
+        inputPlaceholder: "Type or paste text here...", characters: "characters", clear: "Clear", clearTextTitle: "Clear text",
+        outputLabel: "TRANSLATION", outputHint: "Result", outputPlaceholder: "Your translation will appear here...",
+        translatedText: "Translated text", copy: "Copy", copyTitle: "Copy translation", translateNow: "Translate",
+        startRecording: "Start recording", stopRecording: "Stop recording", clearAll: "Clear all",
+        footerBrowser: "For reliable speech recognition, use", or: "or",
+        footerNote: "Inspired by an oriental garden, rosy mist and jade-green mountains.",
+        emptyInput: "Please enter some text before translating.", tooLong: "Text exceeds the 5000-character limit.",
+        unsupported: "Speech recognition is not supported. Please use Chrome or Edge.",
+        micError: "Microphone error: ", translationError: "Translation error: ", invalidResponse: "The translation service returned an invalid response.",
+        copySuccess: "Translation copied.", copyEmpty: "There is no text to copy yet.",
+        networkError: "Could not connect to the service. Check your network and Google Apps Script URL.",
+        apiNotConfigured: "Please configure the Google Apps Script URL in GAS_URL.",
+        swapTitle: "Switch translation direction", directionViZh: "Vietnamese → Traditional Chinese", directionZhVi: "Traditional Chinese → Vietnamese"
+      },
+      "zh-TW": {
+        interfaceLanguage: "介面語言", heroKicker: "跨越語言 · 連結心意", heroTitle: "花園語譯",
+        heroSubtitle: "越南語 ↔ 繁體中文翻譯", heroSeal: "語言連結彼此",
+        workspaceTitle: "✦ 翻譯工作區", workspaceDescription: "輸入文字或使用麥克風開始翻譯。",
+        ready: "準備就緒", listening: "正在聆聽…", stopped: "已停止", translating: "翻譯中…", latency: "延遲",
+        vietnamese: "越南語", traditionalChinese: "繁體中文", inputLabel: "輸入文字", editHint: "可編輯",
+        inputPlaceholder: "請在此輸入或貼上文字…", characters: "字元", clear: "清除", clearTextTitle: "清除文字",
+        outputLabel: "翻譯結果", outputHint: "結果", outputPlaceholder: "翻譯結果將顯示於此…",
+        translatedText: "翻譯文字", copy: "複製", copyTitle: "複製翻譯結果", translateNow: "立即翻譯",
+        startRecording: "開始錄音", stopRecording: "停止錄音", clearAll: "全部清除",
+        footerBrowser: "為了讓語音辨識更穩定，請使用", or: "或",
+        footerNote: "介面設計靈感來自東方古典庭園、粉色薄霧與青綠山巒。",
+        emptyInput: "請先輸入文字再進行翻譯。", tooLong: "文字超過 5000 字元限制。",
+        unsupported: "瀏覽器不支援語音辨識，請使用 Chrome 或 Edge。",
+        micError: "麥克風錯誤：", translationError: "翻譯錯誤：", invalidResponse: "翻譯服務回傳的資料格式不正確。",
+        copySuccess: "已複製翻譯結果。", copyEmpty: "目前沒有可複製的內容。",
+        networkError: "無法連線至翻譯服務，請檢查網路及 Google Apps Script 網址。",
+        apiNotConfigured: "請在 GAS_URL 變數中設定 Google Apps Script 網址。",
+        swapTitle: "切換翻譯方向", directionViZh: "越南語 → 繁體中文", directionZhVi: "繁體中文 → 越南語"
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const uiLanguage = $("uiLanguage");
+    const sourceInput = $("sourceInput");
+    const zhOutput = $("zhOutput");
+    const toggleBtn = $("toggleBtn");
+    const translateBtn = $("translateBtn");
+    const clearInputBtn = $("clearInputBtn");
+    const clearAllBtn = $("clearAllBtn");
+    const copyOutputBtn = $("copyOutputBtn");
+    const swapDirectionBtn = $("swapDirectionBtn");
+    const statusBadge = $("statusBadge");
+    const statusText = $("statusText");
+    const latencyText = $("latencyText");
+    const errorBox = $("errorBox");
+
+    let currentUiLanguage = localStorage.getItem("voiceLinkLanguage") || "vi";
+    let direction = localStorage.getItem("voiceLinkDirection") || "vi-zh";
+    let debounceTimer = null;
+    let latestRequestId = 0;
+    let lastSentText = "";
+    let recognition = null;
+    let isRecording = false;
+    let speechFinal = "";
+    const translationCache = new Map();
+
+    const directionInfo = {
+      "vi-zh": { source: "vi", target: "zh-TW", sourceFlag: "🇻🇳", targetFlag: "🇹🇼", speechLang: "vi-VN" },
+      "zh-vi": { source: "zh-TW", target: "vi", sourceFlag: "🇹🇼", targetFlag: "🇻🇳", speechLang: "zh-TW" }
+    };
+
+    function t(key) {
+      return (translations[currentUiLanguage] && translations[currentUiLanguage][key]) || translations.vi[key] || key;
+    }
+    function currentDirection() { return directionInfo[direction] || directionInfo["vi-zh"]; }
+
+    function applyLanguage(language) {
+      currentUiLanguage = translations[language] ? language : "vi";
+      document.documentElement.lang = currentUiLanguage === "zh-TW" ? "zh-Hant" : currentUiLanguage;
+      uiLanguage.value = currentUiLanguage;
+      localStorage.setItem("voiceLinkLanguage", currentUiLanguage);
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const key = element.dataset.i18n;
+        if (t(key)) element.textContent = t(key);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+        element.title = t(element.dataset.i18nTitle);
+      });
+      updateDirectionLabels();
+      updateRecordingButton();
+      updateCharacterCount();
+      if (zhOutput.classList.contains("placeholder")) setOutput(t("outputPlaceholder"), true);
+    }
+
+    function applyDirectionLabels() {
+      const info = currentDirection();
+      const viIsSource = direction === "vi-zh";
+      $("sourceFlag").textContent = info.sourceFlag;
+      $("targetFlag").textContent = info.targetFlag;
+      $("sourceLanguageName").textContent = viIsSource ? t("vietnamese") : t("traditionalChinese");
+      $("targetLanguageName").textContent = viIsSource ? t("traditionalChinese") : t("vietnamese");
+      $("inputLabel").textContent = `${t("inputLabel")} · ${viIsSource ? t("vietnamese") : t("traditionalChinese")}`;
+      $("outputLabel").textContent = `${t("outputLabel")} · ${viIsSource ? t("traditionalChinese") : t("vietnamese")}`;
+      sourceInput.placeholder = t("inputPlaceholder");
+      swapDirectionBtn.title = t("swapTitle");
+      swapDirectionBtn.setAttribute("aria-label", t("swapTitle"));
+      swapDirectionBtn.dataset.direction = direction;
+    }
+    function updateDirectionLabels() { applyDirectionLabels(); }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.classList.add("show");
+    }
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.remove("show");
+    }
+    function setStatus(key, listening = false) {
+      statusText.textContent = t(key);
+      statusBadge.classList.toggle("listening", listening);
+    }
+    function updateRecordingButton() {
+      toggleBtn.classList.toggle("recording", isRecording);
+      toggleBtn.innerHTML = isRecording
+        ? `<span>■</span><span>${t("stopRecording")}</span>`
+        : `<span>🎙</span><span>${t("startRecording")}</span>`;
+    }
+    function updateCharacterCount() { $("charCount").textContent = sourceInput.value.length; }
+    function setOutput(text, placeholder = false) {
+      zhOutput.textContent = text;
+      zhOutput.classList.toggle("placeholder", placeholder);
+    }
+
+    function scheduleTranslation(text) {
+      const cleaned = text.trim();
+      clearTimeout(debounceTimer);
+      if (!cleaned) return;
+      if (cleaned === lastSentText) return;
+      debounceTimer = setTimeout(() => translateText(cleaned), DEBOUNCE_MS);
+    }
+
+    async function translateText(text) {
+      const cleaned = String(text || "").trim();
+      if (!cleaned) { showError(t("emptyInput")); return; }
+      if (cleaned.length > MAX_CHARACTERS) { showError(t("tooLong")); return; }
+      if (!GAS_URL || GAS_URL.includes("PASTE_YOUR_")) { showError(t("apiNotConfigured")); return; }
+
+      const info = currentDirection();
+      const cacheKey = `${info.source}|${info.target}|${cleaned}`;
+      lastSentText = cleaned;
+      clearError();
+      setStatus("translating", false);
+      if (translationCache.has(cacheKey)) {
+        setOutput(translationCache.get(cacheKey));
+        latencyText.textContent = "0 (cache)";
+        setStatus(isRecording ? "listening" : "ready", isRecording);
+        return;
+      }
+
+      const requestId = ++latestRequestId;
+      const startTime = performance.now();
+      try {
+        const url = new URL(GAS_URL);
+        url.searchParams.set("text", cleaned);
+        url.searchParams.set("source", info.source);
+        url.searchParams.set("target", info.target);
+        const response = await fetch(url.toString(), { method: "GET", mode: "cors", cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (requestId !== latestRequestId) return;
+        const translated = data && (data.translation || data.translatedText || data.zh);
+        if (typeof translated !== "string" || !translated.trim()) {
+          throw new Error(data && data.error ? data.error : t("invalidResponse"));
+        }
+        translationCache.set(cacheKey, translated);
+        setOutput(translated);
+        latencyText.textContent = Math.round(performance.now() - startTime);
+        setStatus(isRecording ? "listening" : "ready", isRecording);
+        clearError();
+      } catch (error) {
+        if (requestId !== latestRequestId) return;
+        setStatus(isRecording ? "listening" : "ready", isRecording);
+        const message = error instanceof TypeError ? t("networkError") : `${t("translationError")}${error.message}`;
+        showError(message);
+      }
+    }
+
+    function initRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { showError(t("unsupported")); return null; }
+      const rec = new SpeechRecognition();
+      rec.lang = currentDirection().speechLang;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onstart = () => { setStatus("listening", true); clearError(); };
+      rec.onresult = (event) => {
+        let interimTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) speechFinal += transcript + " ";
+          else interimTranscript += transcript;
+        }
+        const combined = (speechFinal + interimTranscript).trim();
+        sourceInput.value = combined;
+        updateCharacterCount();
+        if (combined) scheduleTranslation(combined);
+      };
+      rec.onerror = (event) => {
+        if (event.error === "no-speech" || event.error === "aborted") return;
+        showError(`${t("micError")}${event.error}`);
+      };
+      rec.onend = () => {
+        if (isRecording) {
+          try { rec.start(); } catch (_) { /* The browser may still be closing the previous session. */ }
+        } else { setStatus("stopped", false); }
+      };
+      return rec;
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      updateRecordingButton();
+      if (recognition) {
+        try { recognition.stop(); } catch (_) { /* Already stopped. */ }
+      }
+      recognition = null;
+      setStatus("stopped", false);
+    }
+
+    function switchDirection() {
+      const oldInput = sourceInput.value.trim();
+      const oldOutput = zhOutput.classList.contains("placeholder") ? "" : zhOutput.textContent.trim();
+      const oldHadOutput = Boolean(oldOutput);
+      if (isRecording) stopRecording();
+      clearTimeout(debounceTimer);
+      latestRequestId++;
+      direction = direction === "vi-zh" ? "zh-vi" : "vi-zh";
+      localStorage.setItem("voiceLinkDirection", direction);
+      // Match the familiar translate-app behavior: move the previous result into the new source box.
+      sourceInput.value = oldHadOutput ? oldOutput : oldInput;
+      speechFinal = sourceInput.value ? `${sourceInput.value} ` : "";
+      lastSentText = "";
+      applyDirectionLabels();
+      updateCharacterCount();
+      setOutput(oldHadOutput ? oldInput : t("outputPlaceholder"), !oldHadOutput);
+      latencyText.textContent = "--";
+      setStatus("ready", false);
+      clearError();
+      recognition = null; // recreate recognition using the new source language next time
+    }
+
+    // Event handlers
+    uiLanguage.addEventListener("change", (event) => applyLanguage(event.target.value));
+    swapDirectionBtn.addEventListener("click", switchDirection);
+
+    sourceInput.addEventListener("input", () => {
+      updateCharacterCount();
+      lastSentText = "";
+      if (sourceInput.value.trim()) scheduleTranslation(sourceInput.value);
+      else {
+        clearTimeout(debounceTimer);
+        latestRequestId++;
+        setOutput(t("outputPlaceholder"), true);
+      }
+    });
+
+    translateBtn.addEventListener("click", () => {
+      clearTimeout(debounceTimer);
+      translateText(sourceInput.value);
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      if (!isRecording) {
+        if (!recognition) recognition = initRecognition();
+        if (!recognition) return;
+        speechFinal = sourceInput.value.trim() ? `${sourceInput.value.trim()} ` : "";
+        isRecording = true;
+        updateRecordingButton();
+        try { recognition.start(); }
+        catch (error) {
+          isRecording = false;
+          updateRecordingButton();
+          showError(`${t("micError")}${error.message}`);
+        }
+      } else {
+        stopRecording();
+        clearTimeout(debounceTimer);
+        if (sourceInput.value.trim()) translateText(sourceInput.value);
+      }
+    });
+
+    clearInputBtn.addEventListener("click", () => {
+      sourceInput.value = "";
+      speechFinal = "";
+      lastSentText = "";
+      clearTimeout(debounceTimer);
+      latestRequestId++;
+      updateCharacterCount();
+      clearError();
+      setOutput(t("outputPlaceholder"), true);
+      latencyText.textContent = "--";
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (isRecording) stopRecording();
+      sourceInput.value = "";
+      speechFinal = "";
+      lastSentText = "";
+      clearTimeout(debounceTimer);
+      latestRequestId++;
+      updateCharacterCount();
+      setOutput(t("outputPlaceholder"), true);
+      latencyText.textContent = "--";
+      clearError();
+      setStatus("ready", false);
+    });
+
+    copyOutputBtn.addEventListener("click", async () => {
+      const text = zhOutput.textContent.trim();
+      if (!text || zhOutput.classList.contains("placeholder")) { showError(t("copyEmpty")); return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        clearError();
+        copyOutputBtn.title = t("copySuccess");
+      } catch (_) { showError(t("networkError")); }
+    });
+
+    // Restore saved preferences.
+    applyLanguage(currentUiLanguage);
+    applyDirectionLabels();
+    setOutput(t("outputPlaceholder"), true);
+  </script>
+</body>
+</html>
